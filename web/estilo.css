@@ -1129,7 +1129,8 @@ label.btn { cursor: pointer; }
 }
 
 /* ---------- Novidades ---------- */
-.janela-novidades { width: min(520px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
+.janela-novidades { width: min(520px, 94vw); max-height: 86vh; flex-direction: column; }
+.janela-novidades:not([open]) { display: none; } /* sem isso, a janela fechada aparecia no fim da página */
 .janela-novidades[open] { display: flex; }
 .novidades-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
 .novidade { background: var(--sup-2); border-radius: 12px; padding: 14px 16px; }
@@ -1277,4 +1278,34 @@ label.btn { cursor: pointer; }
   body[data-tela="partida"] { padding-bottom: env(safe-area-inset-bottom); }
   body[data-tela="partida"] .lateral-rodape .status-fila { display: none !important; }
   body[data-tela="partida"] .secao { padding-top: 10px; }
+}
+
+/* ---------- Celular: treino no mesmo modelo da partida ----------
+   Explicação em cima do tabuleiro, altura fixa (o texto rola dentro), botões sempre à vista. */
+@media (max-width: 760px) {
+  .tr-em-sessao .partida-topo { flex-wrap: nowrap; gap: 8px; margin-bottom: 10px; }
+  .tr-em-sessao .partida-topo > a.btn { padding: 6px 8px; font-size: 0; gap: 0; flex-shrink: 0; }
+  .tr-em-sessao .partida-topo > a.btn svg { margin: 0; }
+  .tr-em-sessao .tr-pontos { flex-shrink: 0; max-width: 45%; overflow: hidden; }
+
+  .partida.tr-sessao { display: flex; flex-direction: column; gap: 6px; }
+  .partida.tr-sessao > .tr-info { display: contents; }
+  /* a caixa cresce com o texto, até o espaço que sobra na tela; passou disso, rola dentro */
+  .partida.tr-sessao .treinador { order: -1; gap: 8px; align-items: flex-start; width: 100%; min-width: 0;
+    height: auto; max-height: clamp(180px, calc(100dvh - 100vw - 190px), 300px); }
+  .partida.tr-sessao > .col-tabuleiro { order: 0; min-width: 0; width: min(100%, calc(100dvh - 352px)); align-self: center; }
+  .partida.tr-sessao .treinador #tr-mascote { flex-shrink: 0; }
+  .partida.tr-sessao .treinador .mascote { width: 42px; height: 42px; }
+  .partida.tr-sessao .tr-info .balao, .partida.tr-sessao .treinador .balao { height: auto; min-height: 0; max-height: clamp(180px, calc(100dvh - 100vw - 190px), 300px); padding: 8px 12px; flex: 1; min-width: 0; }
+  .partida.tr-sessao .balao::before { top: 14px; }
+  .partida.tr-sessao .balao p { margin-top: 5px; font-size: .9rem; line-height: 1.42; }
+  .partida.tr-sessao .balao .acoes-treino { padding-top: 6px; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  .partida.tr-sessao .balao .acoes-treino .btn { flex-shrink: 0; padding: 6px 10px; font-size: .84rem; }
+  .partida.tr-sessao .tr-vez { min-height: 24px; font-size: .9rem; }
+  .partida.tr-sessao .dica-tab { font-size: .78rem; }
+
+  body:has(.tr-em-sessao:not([hidden])) .nav-principal { display: none; }
+  body:has(.tr-em-sessao:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
+  body:has(.tr-em-sessao:not([hidden])) .lateral-rodape .status-fila { display: none !important; }
+  .tr-em-sessao.secao { padding-top: 10px; }
 }

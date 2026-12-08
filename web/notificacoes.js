@@ -27,16 +27,34 @@ async function registrarSW() {
 
 /**
  * Sem os cabeçalhos de isolamento (GitHub Pages), o service worker coloca eles.
- * Na primeira visita ele ainda não está ativo: recarrega uma vez. Devolve true se vai recarregar.
+ * Se a página abriu sem isolamento (primeira visita, ou depois de um Ctrl+F5, que pula o service worker),
+ * recarrega uma vez, só na abertura, nunca no meio do uso. Devolve true se vai recarregar.
+ * Navegador que não deixa (aba anônima, bloqueio de privacidade): depois de 2 tentativas sem efeito,
+ * para de tentar por 7 dias. A análise funciona do mesmo jeito, só mais devagar.
  */
 export async function garantirIsolamento() {
-  if (window.crossOriginIsolated || !("serviceWorker" in navigator)) return false;
-  try { if (sessionStorage.getItem("caissa-coi")) return false; sessionStorage.setItem("caissa-coi", "1"); } catch (e) { return false; }
+  let ss, ls;
+  try { ss = sessionStorage; ls = localStorage; } catch (e) { return false; }
+  const pendente = ss.getItem("caissa-coi-pendente") === "1";
+  ss.removeItem("caissa-coi-pendente");
+  if (window.crossOriginIsolated) { ls.removeItem("caissa-coi-falhas"); return false; }
+  if (!("serviceWorker" in navigator)) return false;
+
+  let falhas = { n: 0, quando: 0 };
+  try { falhas = JSON.parse(ls.getItem("caissa-coi-falhas")) || falhas; } catch (e) {}
+  if (pendente) { falhas = { n: falhas.n + 1, quando: Date.now() }; ls.setItem("caissa-coi-falhas", JSON.stringify(falhas)); }
+  if (falhas.n >= 2 && Date.now() - falhas.quando < 7 * 86400000) return false;
+  // trava extra contra loop: nunca duas vezes em menos de 20 segundos
+  const antes = parseInt(ss.getItem("caissa-coi") || "0", 10);
+  if (Date.now() - antes < 20000) return false;
+  ss.setItem("caissa-coi", String(Date.now()));
+
   const reg = await registrarSW();
   if (!reg) return false;
   if (!navigator.serviceWorker.controller) {
     await new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(ok, 4000); });
   }
+  ss.setItem("caissa-coi-pendente", "1");
   location.reload();
   return true;
 }

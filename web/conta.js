@@ -2,6 +2,7 @@
 // e (pra quem administra) a lista de e-mails que podem entrar.
 import { compartilharPerfil, importarPastaAntiga, info, liberarAcesso, listarAcessos, perfisComCompartilhamento, removerAcesso, sair } from "./nuvem.js";
 import { mascote } from "./mascote.js";
+import { infoMotor } from "./analise.js";
 import { avisosLigados, ligarAvisos, ligarTelaLigada, permissao, suportaNotificacao, suportaTelaLigada, telaLigadaAtiva, testarAviso } from "./notificacoes.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -60,6 +61,9 @@ export function desenharConta(el, ctx) {
           <p class="suave conta-status" id="conta-avisos-status">${permissao() === "denied" ? "Bloqueadas neste navegador. Libere nas configurações do site (o cadeado ao lado do endereço)." : ""}</p>`
         : `<p class="suave">Este navegador não mostra notificações.${ios ? " No iPhone, elas só funcionam com a Caíssa adicionada à Tela de Início (iOS 16.4 ou mais novo)." : ""}</p>`}
         ${suportaTelaLigada() ? `<label class="chave"><input type="checkbox" id="conta-tela" ${telaLigadaAtiva() ? "checked" : ""}><span></span> Manter a tela ligada enquanto analisa</label>` : ""}
+        ${(() => { const m = infoMotor(); return `<p class="conta-status ${m.isolado ? "" : "erro"}" id="conta-motor">${m.isolado
+          ? `Velocidade: modo rápido. ${m.paralelo > 1 ? `${m.paralelo} análises ao mesmo tempo, com ${m.threads} ${m.threads === 1 ? "núcleo" : "núcleos"} cada` : `${m.threads} ${m.threads === 1 ? "núcleo" : "núcleos"}`} (o aparelho tem ${m.nucleos}).`
+          : `Velocidade: modo lento, ${m.paralelo > 1 ? `${m.paralelo} análises ao mesmo tempo com 1 núcleo cada` : "1 núcleo só"}. Recarregue a página (F5) pra tentar o modo rápido. Em aba anônima ele não funciona.`}</p>`; })()}
         <p class="suave" style="font-size:.86rem">No celular, a análise só anda com a Caíssa aberta na tela. Se você trocar de app ou o celular bloquear, ela para. Por isso a tela fica ligada enquanto analisa. Com <b>Analisar sozinho o que faltar</b> ligado, ela retoma quando você abrir de novo. No computador, pode deixar em outra aba.</p>
       </section>
 

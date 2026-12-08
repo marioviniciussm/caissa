@@ -7,10 +7,24 @@ import { carregarAberturas } from "./aberturas.js";
 export { CLASSES, ORDEM_CLASSES, PLURAIS, RUINS, ruim, bom, chanceBrancas, precisaoLance, classificarPartida, REGRAS } from "./classificar.js";
 
 export const PROFUNDIDADES = { rapida: 12, normal: 15, profunda: 18 };
+// Lances de teoria (que estão na base de aberturas) não precisam de análise funda: são classificados como "Livro" de qualquer jeito
+const PROF_LIVRO = 10;
+
+// No computador, duas análises de posição rodam ao mesmo tempo (cada uma com metade dos núcleos).
+// Com profundidade fixa isso rende mais do que dar todos os núcleos pra uma só.
+// No celular fica uma só: esquenta, gasta bateria e o navegador corta a velocidade.
+const NUCLEOS = navigator.hardwareConcurrency || 2;
+const CELULAR = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches);
+const PARALELO = CELULAR || NUCLEOS < 4 ? 1 : 2;
 
 // ---------- conversa com o Stockfish ----------
 class Motor {
-  constructor(maxThreads = 4) { this.worker = null; this.ouvintes = []; this.pronto = null; this.fila = Promise.resolve(); this.maxThreads = maxThreads; this.geracao = 0; this.buscando = null; }
+  constructor(maxThreads = 4, divisor = 1) { this.worker = null; this.ouvintes = []; this.pronto = null; this.fila = Promise.resolve(); this.maxThreads = maxThreads; this.divisor = divisor; this.geracao = 0; this.buscando = null; }
+
+  threads() {
+    if (self.crossOriginIsolated !== true) return 1;
+    return Math.max(1, Math.min(Math.floor((NUCLEOS - 1) / this.divisor), this.maxThreads));
+  }
 
   iniciar() {
     if (this.pronto) return this.pronto;
@@ -24,11 +38,8 @@ class Motor {
     };
     this.pronto = (async () => {
       await this._ate("uci", (l) => l === "uciok");
-      if (multi) {
-        const n = Math.max(1, Math.min((navigator.hardwareConcurrency || 2) - 1, this.maxThreads));
-        this._enviar(`setoption name Threads value ${n}`);
-      }
-      this._enviar("setoption name Hash value 64");
+      if (multi) this._enviar(`setoption name Threads value ${this.threads()}`);
+      this._enviar(`setoption name Hash value ${Math.round(64 / this.divisor)}`);
       await this._ate("isready", (l) => l === "readyok");
     })();
     return this.pronto;
@@ -105,8 +116,15 @@ class Motor {
   }
 }
 
-export const motor = new Motor(4);      // análise das partidas (fila)
-export const motorVivo = new Motor(2);  // exploração no tabuleiro
+export const motor = new Motor(4, PARALELO); // análise das partidas (fila)
+const motores = [motor];
+for (let k = 1; k < PARALELO; k++) motores.push(new Motor(4, PARALELO));
+export const motorVivo = new Motor(2);        // exploração no tabuleiro
+
+/** Como a análise roda neste aparelho (pra mostrar na tela de Conta) */
+export function infoMotor() {
+  return { isolado: self.crossOriginIsolated === true, paralelo: PARALELO, threads: motor.threads(), nucleos: NUCLEOS, celular: CELULAR };
+}
 
 // ---------- contas ----------
 
@@ -169,25 +187,54 @@ export function analisarPartida(partida, profundidade, aoProgresso, cancelado = 
 async function _analisar(partida, profundidade, aoProgresso, cancelado) {
   const { lances, fens } = lerPartida(partida.pgn);
   const clk = relogios(partida.pgn);
-  await motor.novaPartida();
+  const tabela = await carregarAberturas();
 
-  const avals = [];
-  const melhores = [];
-  for (let i = 0; i < fens.length; i++) {
-    if (cancelado()) throw new Error("cancelado");
-    const pos = new Chess(fens[i]);
-    if (pos.isGameOver()) {
-      avals.push(avaliacaoFinal(pos));
-      melhores.push(null);
-    } else {
-      const r = await motor.avaliar(fens[i], profundidade);
-      const sinal = fens[i].split(" ")[1] === "w" ? 1 : -1; // Stockfish fala do ponto de vista de quem joga
-      avals.push({ cp: r.cp == null ? null : r.cp * sinal, mate: r.mate == null ? null : r.mate * sinal });
-      if (avals[i].cp == null && avals[i].mate == null) avals[i].cp = 0;
-      melhores.push(r.melhor ? { uci: r.melhor, pv: r.pv } : null);
-    }
-    if (aoProgresso) aoProgresso(i + 1, fens.length);
+  // Quantos lances do começo são teoria (posição depois do lance está na base, sem interrupção)
+  const epd = (f) => f.split(" ").slice(0, 4).join(" ");
+  let livro = 0;
+  while (livro < lances.length && tabela[epd(fens[livro + 1])]) livro++;
+  const profDe = (i) => (i < livro ? Math.min(PROF_LIVRO, profundidade) : profundidade);
+
+  // Divide as posições em blocos seguidos, um por motor (posições vizinhas aproveitam o que o motor já calculou)
+  const peso = (i) => (i < livro ? 0.2 : 1);
+  const total = fens.reduce((s, _, i) => s + peso(i), 0);
+  const blocos = [];
+  let inicio = 0, acumulado = 0;
+  for (let m = 0; m < motores.length; m++) {
+    const alvo = (total * (m + 1)) / motores.length;
+    let fim = inicio;
+    while (fim < fens.length && (m === motores.length - 1 || acumulado + peso(fim) / 2 <= alvo)) { acumulado += peso(fim); fim++; }
+    blocos.push([inicio, fim]);
+    inicio = fim;
   }
+
+  const avals = new Array(fens.length);
+  const melhores = new Array(fens.length);
+  let feitas = 0;
+  // allSettled: se cancelar, espera os dois motores pararem antes de liberar a próxima partida
+  const fins = await Promise.allSettled(blocos.map(async ([de, ate], m) => {
+    if (de >= ate) return;
+    const mt = motores[m];
+    await mt.novaPartida();
+    for (let i = de; i < ate; i++) {
+      if (cancelado()) throw new Error("cancelado");
+      const pos = new Chess(fens[i]);
+      if (pos.isGameOver()) {
+        avals[i] = avaliacaoFinal(pos);
+        melhores[i] = null;
+      } else {
+        const r = await mt.avaliar(fens[i], profDe(i));
+        const sinal = fens[i].split(" ")[1] === "w" ? 1 : -1; // Stockfish fala do ponto de vista de quem joga
+        avals[i] = { cp: r.cp == null ? null : r.cp * sinal, mate: r.mate == null ? null : r.mate * sinal };
+        if (avals[i].cp == null && avals[i].mate == null) avals[i].cp = 0;
+        melhores[i] = r.melhor ? { uci: r.melhor, pv: r.pv } : null;
+      }
+      feitas++;
+      if (aoProgresso) aoProgresso(feitas, fens.length);
+    }
+  }));
+  const falhou = fins.find((f) => f.status === "rejected");
+  if (falhou) throw falhou.reason;
 
   const meuLado = partida.cor === "brancas" ? "w" : "b";
   const saida = lances.map((m, i) => {
