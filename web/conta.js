@@ -31,7 +31,7 @@ export function desenharConta(el, ctx) {
           </div>
           <p class="suave">Perfis, análises e treino ficam salvos na nuvem. As partidas vêm do Chess.com e ficam guardadas em cada aparelho.</p>
           <button class="btn" id="conta-sair">Sair da conta</button>`
-        : `<p class="suave">Sem conta conectada. Publicado no Firebase, a Caíssa pede login com o Google e guarda tudo na nuvem.</p>`}
+        : `<p class="suave">Sem conta conectada. Com a configuração do Firebase, a Caíssa pede login com o Google e guarda tudo na nuvem.</p>${c.avisoConfig ? `<p class="conta-status erro">${esc(c.avisoConfig)}</p>` : ""}`}
       </section>
 
       <section class="bloco conta-bloco">

@@ -650,7 +650,7 @@ function desenharContaNaTelaInicial(c) {
   if (!el) return;
   el.innerHTML = c.modo === "nuvem"
     ? `Entrou como <b>${esc(c.usuario.email)}</b> · <a href="#" id="sair-inicio">Sair</a>`
-    : `Modo local: os dados ficam só neste navegador.`;
+    : `Modo local: os dados ficam só neste navegador.${infoConta().avisoConfig ? ` <b>${esc(infoConta().avisoConfig)}</b>` : ""}`;
   const s = $("sair-inicio");
   if (s) s.onclick = async (ev) => { ev.preventDefault(); const { sair } = await import("./nuvem.js"); await sair(); location.replace("entrar.html"); };
 }

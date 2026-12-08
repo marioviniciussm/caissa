@@ -16,6 +16,7 @@ let modo = "local";          // "nuvem" ou "local"
 let conta = "local";         // uid do Firebase (separa os dados de cada conta no aparelho)
 let usuario = null;          // { email, nome, foto }
 let db = null, auth = null;
+let avisoConfig = ""; // por que entrou no modo local, quando dá pra saber
 
 // ======================================================================
 // IndexedDB: um "armário" simples de chave -> valor
@@ -471,8 +472,16 @@ async function configFirebase() {
   try {
     const r = await fetch("firebase-config.json", { cache: "no-store" });
     if (r.ok) {
-      const c = await r.json();
+      const texto = await r.text();
+      let c = null;
+      try { c = JSON.parse(texto); }
+      catch (e) {
+        // Aceita também o formato que o console do Firebase mostra (apiKey: "...", sem aspas nas chaves)
+        c = {};
+        for (const m of texto.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g)) c[m[1]] = m[2];
+      }
       if (c.apiKey && !/COLE/i.test(c.apiKey)) return c;
+      avisoConfig = c.apiKey ? "O arquivo web/firebase-config.json ainda está com os valores de exemplo." : "Não consegui ler o web/firebase-config.json. Confira se colou a configuração do Firebase inteira.";
     }
   } catch (e) {}
   return null;
@@ -548,7 +557,7 @@ export async function sair() {
   if (auth) await fb.signOut(auth);
 }
 
-export const info = () => ({ modo, usuario, admin: !!usuario && ADMINS.includes(usuario.email) });
+export const info = () => ({ modo, usuario, admin: !!usuario && ADMINS.includes(usuario.email), avisoConfig });
 
 // ---------- administração do acesso ----------
 export async function listarAcessos() {
