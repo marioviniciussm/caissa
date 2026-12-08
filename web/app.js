@@ -7,6 +7,7 @@ import { desenharAparencia, fecharAparencia } from "./aparencia.js";
 import { analisesMudaram, carregarAnalises, desenharRelatorio, migrarAnalises } from "./relatorio.js";
 import { calcular } from "./relatorio-dados.js";
 import { mascote } from "./mascote.js";
+import { iconeApp } from "./icone-app.js";
 import { preCarregar } from "./sons.js";
 import { desenharTreino, fecharTreino } from "./treino.js";
 import { api, iniciarNuvem, info as infoConta } from "./nuvem.js";
@@ -112,7 +113,7 @@ async function abrirPerfil(id, irProPainel = false) {
   $("nome-atual").textContent = perfilAtual.nome;
   $("usuario-atual").textContent = perfilAtual.usuario;
   $("avatar-atual").textContent = inicial(perfilAtual.nome);
-  $("marca-icone").innerHTML = mascote("neutro", 40);
+  $("marca-icone").innerHTML = iconeApp(40);
   desenharMenuPerfis();
   $("barra-sync").hidden = true;
   partidas = [];

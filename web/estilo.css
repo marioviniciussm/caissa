@@ -152,6 +152,8 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--latao); }
 }
 .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 0 8px 22px; }
 .marca-icone .mascote { width: 40px; height: 40px; }
+.marca-icone { display: inline-flex; flex-shrink: 0; }
+.marca-icone .icone-app { width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 2px 8px rgba(0,0,0,.35); }
 .marca-nome { font-family: var(--fonte-titulo); font-size: 1.75rem; font-weight: 800; letter-spacing: -.035em; }
 .nav-principal { display: flex; flex-direction: column; gap: 2px; }
 .nav-principal a {
