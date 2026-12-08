@@ -13,6 +13,7 @@ import { api, iniciarNuvem, info as infoConta } from "./nuvem.js";
 import { desenharConta } from "./conta.js";
 import { desenharAmigos, opcoesPartidaAmigo } from "./amigos.js";
 import { iniciarNovidades, mostrarNovidades } from "./novidades.js";
+import { botaoAnalise } from "./botao-analise.js";
 import { estatisticasDoPerfil, publicarCartao } from "./nuvem.js";
 import { avisarDownload, avisosLigados, garantirIsolamento, iniciarAvisos, ligarAvisos, permissao, suportaNotificacao } from "./notificacoes.js";
 
@@ -238,6 +239,8 @@ function rota(soAtualizar = false) {
 
   document.querySelectorAll(".nav-principal a").forEach((a) => a.classList.toggle("ativo", a.dataset.secao === alvo || (alvo === "partida" && a.dataset.secao === (deAmigo ? "amigos" : "partidas"))));
   SECOES.forEach((s) => { $("secao-" + s).hidden = s !== alvo; });
+  // telas que já mostram o botão de analisar com o andamento: no celular, esconde o aviso flutuante repetido
+  document.body.dataset.tela = alvo === "partidas" || (deAmigo && alvo === "amigos") ? "com-analise" : "";
   if (alvo !== "partida") fecharPartida();
   desenharContinuar(alvo);
   if (alvo !== "aparencia") fecharAparencia();
@@ -319,6 +322,13 @@ aplicarRecolhido(lembrado("menuRecolhido") === "1");
 window.addEventListener("hashchange", () => rota());
 
 // ---------- Partidas (página inicial: resumo + lista) ----------
+// No celular a visão geral começa fechada (o botão de analisar já fica no topo)
+function visaoAberta() {
+  const v = lembrado("visaoFechada");
+  if (v === "1") return false;
+  if (v === "0") return true;
+  return !matchMedia("(max-width: 760px)").matches;
+}
 function filtrosSalvos() { try { return JSON.parse(lembrado("filtros") || "{}"); } catch (e) { return {}; } }
 const QUANTIDADES = [10, 25, 50, 100, 0]; // 0 = todas
 
@@ -337,13 +347,14 @@ function desenharPartidas(reiniciar = true) {
     el.innerHTML = `
       <header class="cabecalho">
         <div><h1>${saudacao}, ${esc(perfilAtual.nome)}</h1><p id="cab-sub"></p></div>
-        <div class="acoes-cab"><button class="btn primario" data-acao="sync">
+        <div class="acoes-cab"><button class="btn" data-acao="sync">
           <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar partidas novas</button></div>
       </header>
 
+      <div id="ba-topo" class="ba-lugar"></div>
       <div id="placar"></div>
 
-      <details class="visao" id="visao" ${lembrado("visaoFechada") === "1" ? "" : "open"}>
+      <details class="visao" id="visao" ${visaoAberta() ? "open" : ""}>
         <summary><span>Visão geral</span><small class="fraco" id="visao-resumo"></small></summary>
         <div class="painel-grade">
           <div class="bloco">
@@ -429,7 +440,6 @@ function desenharTopo(comNotou = true) {
     <div class="trilho"><div class="progresso" style="width:${partidas.length ? (analisadas / partidas.length) * 100 : 0}%"></div></div>
     <div class="linha-acoes">
       <div class="linha-botoes">
-        ${faltam ? `<button class="btn" id="btn-lote">Analisar as ${faltam} que faltam</button>` : `<span class="suave">Todas analisadas.</span>`}
         <label class="qtd">Qualidade
           <select id="f-qualidade">${[["rapida", "Rápida"], ["normal", "Normal"], ["profunda", "Profunda"]].map(([v, n]) => `<option value="${v}" ${v === (filtrosSalvos().qualidade || "normal") ? "selected" : ""}>${n}</option>`).join("")}</select>
         </label>
@@ -448,6 +458,11 @@ function desenharTopo(comNotou = true) {
     $("aviso-bloqueado").hidden = permissao() !== "denied";
   };
   atualizarBotaoLote();
+  const lugar = $("ba-topo");
+  if (lugar && lugar.dataset.perfil !== perfilAtual.id) {
+    lugar.dataset.perfil = perfilAtual.id;
+    botaoAnalise(lugar, { chave: perfilAtual.id, partidas: () => partidas });
+  } else lugar?.__baRedesenhar?.();
   if (comNotou) desenharNotou();
 }
 

@@ -686,12 +686,24 @@ export function apiDoAmigo(c, pid) {
   const p = c.perfis.find((x) => x.id === pid);
   if (!p) throw new Error("Esse perfil não está mais compartilhado.");
   const prefixo = `${conta}|amigo:${c.uid}:${pid}|`;
-  const caminho = `${base(p, c.uid)}/analises`;
+  const caminho = `${base(p, c.uid)}/analises`;                                // as dele (só leitura)
+  const caminhoMeu = `usuarios/${conta}/amigos/${c.uid}__${pid}__g${p.geracao || 0}/analises`; // as que você fez das partidas dele
   const chaveSync = `amigo:${c.uid}:${pid}`;
+  const juntas = async () => {
+    const [dele, minhas] = await Promise.all([colecao(caminho).catch(() => new Map()), colecao(caminhoMeu)]);
+    const m = new Map(minhas);
+    for (const [k, v] of dele) m.set(k, v); // a do dono vale mais
+    return { m, dele };
+  };
   return async (rota, opcoes = {}) => {
     const metodo = (opcoes.method || "GET").toUpperCase();
     const partes = rota.replace(/^\/api\//, "").split("/").map(decodeURIComponent);
     const [, , rec, id] = partes;
+    if (rec === "analises" && metodo === "PUT") {
+      // A análise que você fez da partida do amigo fica na SUA conta
+      await salvarDoc(caminhoMeu, id, opcoes.body);
+      return { ok: true };
+    }
     if (metodo !== "GET" && rec !== "sync") return { ok: true };
     if (rec === "partidas") {
       if (id) {
@@ -699,15 +711,18 @@ export function apiDoAmigo(c, pid) {
         if (!g) throw new Error("Partida não encontrada neste aparelho.");
         return g;
       }
-      const [lista, analises] = await Promise.all([idbPrefixo("partidas", prefixo), colecao(caminho)]);
+      const [lista, { m, dele }] = await Promise.all([idbPrefixo("partidas", prefixo), juntas()]);
       return lista.map(([, g]) => {
         const { pgn, ...resto } = g;
-        const a = analises.get(g.id);
-        return { ...resto, analise: a ? { precisao: a.precisao, contagem: a.contagem } : null };
+        const a = m.get(g.id);
+        return { ...resto, analise: a ? { precisao: a.precisao, contagem: a.contagem, porVoce: !dele.has(g.id) } : null };
       }).sort((x, y) => y.fim - x.fim);
     }
     if (rec === "sync") return metodo === "POST" ? { ...iniciarSync(chaveSync, prefixo, async () => p.usuario) } : { ...(statusSync.get(chaveSync) || { rodando: false }) };
-    if (rec === "analises") return id ? obterDoc(caminho, id) : Object.fromEntries(await colecao(caminho));
+    if (rec === "analises") {
+      if (id) return (await obterDoc(caminho, id).catch(() => null)) || obterDoc(caminhoMeu, id);
+      return Object.fromEntries((await juntas()).m);
+    }
     if (rec === "treino") return {};
     return null;
   };

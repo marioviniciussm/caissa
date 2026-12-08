@@ -653,39 +653,13 @@ export async function abrirPartida(el, partidaId, opcoes) {
   }
 
   function analisar() {
-    if (opcoes.amigo) return analisarSoPraVer();
-    fila.adicionar(perfil.id, [partida.id], true);
+    // Partida de amigo: a análise fica salva na sua conta (o "api" dele cuida disso)
+    fila.adicionar(perfil.id, [partida.id], true, opcoes.amigo ? api : null);
     mostrarEstadoFila();
-  }
-
-  // Partida de um amigo: analisa aqui, só pra ver (não salva na conta dele)
-  async function analisarSoPraVer() {
-    st.soPraVer = true;
-    const botao = $("#pt-analisar");
-    if (botao) botao.hidden = true;
-    $("#pt-trilho").hidden = false;
-    const texto = $("#pt-prog-texto");
-    try {
-      const a = await analisarPartida(partida, opcoes.profundidade ? opcoes.profundidade() : 15, (feito, total) => {
-        if (atual !== st) return;
-        $("#pt-prog").style.width = Math.round((feito / total) * 100) + "%";
-        texto.textContent = `Analisando... ${Math.round((feito / total) * 100)}%. Esta análise é só pra ver: não fica salva.`;
-      }, () => atual !== st);
-      if (atual !== st) return;
-      st.analise = a; st.explicacoes = {};
-      desenharTudo();
-    } catch (e) {
-      st.soPraVer = false;
-      if (atual === st && e.message !== "cancelado") { texto.textContent = "Erro na análise: " + e.message; if (botao) botao.hidden = false; }
-    }
   }
 
   function mostrarEstadoFila(erro) {
     if (st.analise || atual !== st) return;
-    if (opcoes.amigo) {
-      if (st.soPraVer && $("#pt-analisar")) { $("#pt-analisar").hidden = true; $("#pt-trilho").hidden = false; $("#pt-prog-texto").textContent = "Analisando... Esta análise é só pra ver: não fica salva."; }
-      return;
-    }
     const botao = $("#pt-analisar");
     if (!botao) return;
     const it = fila.estadoDe(perfil.id, partida.id);
@@ -753,7 +727,7 @@ export async function abrirPartida(el, partidaId, opcoes) {
     if (!st.analise && !st.v) {
       trocarHumor("pensando");
       ex.innerHTML = opcoes.amigo
-        ? `<p style="margin-top:0"><b>${esc(opcoes.amigo.nome)} ainda não analisou esta partida.</b> Dá pra analisar aqui, só pra ver. Não fica salvo na conta dele.</p>`
+        ? `<p style="margin-top:0"><b>Esta partida de ${esc(opcoes.amigo.nome)} ainda não foi analisada.</b> Analise aqui: fica salvo na sua conta, e da próxima vez já abre pronta.</p>`
         : `<p style="margin-top:0"><b>Ainda não analisei esta partida.</b> Quando analisar, explico cada lance: o que deu certo, o que deu errado e qual era o melhor.</p>`;
       ex.innerHTML += `
         <div class="acoes-treino"><button class="btn primario pequeno" id="pt-analisar">Analisar agora</button></div>

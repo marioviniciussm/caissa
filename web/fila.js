@@ -20,8 +20,8 @@ export function configurar(c) { cfg = c; }
 export function ouvir(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); }
 function avisar(evento) { ouvintes.forEach((f) => f(evento)); }
 
-/** Põe partidas na fila. frente = passa na frente das outras. */
-export function adicionar(perfil, ids, frente = false) {
+/** Põe partidas na fila. frente = passa na frente das outras. api: de onde ler e onde salvar (padrão: o seu) */
+export function adicionar(perfil, ids, frente = false, api = null) {
   let novos = 0;
   for (const id of ids) {
     const k = chave(perfil, id);
@@ -35,7 +35,7 @@ export function adicionar(perfil, ids, frente = false) {
     }
     if (frente) falharam.delete(k);
     else if (falharam.has(k)) continue;
-    const it = { perfil, id, estado: "fila", progresso: 0 };
+    const it = { perfil, id, estado: "fila", progresso: 0, api };
     if (frente) itens.splice(primeiraPosicaoLivre(), 0, it);
     else itens.push(it);
     novos++;
@@ -52,6 +52,11 @@ function primeiraPosicaoLivre() {
 
 export function estadoDe(perfil, id) {
   return itens.find((x) => x.perfil === perfil && x.id === id) || null;
+}
+
+/** Quantas partidas de um perfil estão na fila agora */
+export function doPerfil(perfil) {
+  return itens.filter((x) => x.perfil === perfil);
 }
 
 export function resumo() {
@@ -91,12 +96,13 @@ async function processar() {
       cancelarAtual = false;
       avisar({ tipo: "mudou" });
       try {
-        const partida = await cfg.api(`/api/perfis/${it.perfil}/partidas/${it.id}`);
+        const api = it.api || cfg.api;
+        const partida = await api(`/api/perfis/${it.perfil}/partidas/${it.id}`);
         const a = await analisarPartida(partida, cfg.profundidade(), (feito, total) => {
           it.progresso = feito / total;
           avisar({ tipo: "progresso", item: it });
         }, () => cancelarAtual);
-        await cfg.api(`/api/perfis/${it.perfil}/analises/${it.id}`, { method: "PUT", body: a });
+        await api(`/api/perfis/${it.perfil}/analises/${it.id}`, { method: "PUT", body: a });
         sessao.feitas++;
         cfg.aoTerminar(it.perfil, it.id, { precisao: a.precisao, contagem: a.contagem });
         avisar({ tipo: "terminou", item: it });

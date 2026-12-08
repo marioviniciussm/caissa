@@ -1141,3 +1141,88 @@ label.btn { cursor: pointer; }
   width: min(620px, calc(100vw - 24px)); background: var(--sup); border: 1px solid var(--latao-escuro); border-radius: 14px; padding: 12px 16px; box-shadow: 0 12px 36px rgba(0,0,0,.5); }
 .faixa-versao span { flex: 1 1 240px; font-size: .94rem; }
 @media (max-width: 760px) { .faixa-versao { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Botão de analisar partidas ---------- */
+.ba-lugar:empty { display: none; }
+.ba-lugar { margin: 0 0 18px; }
+.ba { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 14px; }
+.ba-parado { border-color: var(--latao-escuro); background: color-mix(in srgb, var(--latao) 8%, var(--sup)); }
+.ba-principal { font-size: 1.02rem; padding: 11px 18px; gap: 8px; }
+.ba-principal svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.ba-quantas { background: var(--sup-2); border: 1px solid var(--linha); border-radius: 10px; padding: 9px 10px; color: var(--texto); }
+.ba-rodando { gap: 10px 16px; }
+.ba-texto { display: flex; flex-direction: column; min-width: 180px; }
+.ba-texto small { color: var(--texto-3); }
+.ba-trilho { flex: 1 1 200px; margin: 0; }
+.ba-botoes { display: flex; gap: 6px; }
+.ba-pronto { color: var(--texto-2); font-weight: 600; }
+.ba-ok { color: var(--vitoria); font-weight: 800; }
+@media (max-width: 760px) {
+  .ba-parado { flex-direction: column; align-items: stretch; }
+  .ba-principal { justify-content: center; }
+  .ba-texto { min-width: 0; flex: 1 1 100%; }
+}
+
+/* ---------- Celular: lista e estatísticas das partidas ---------- */
+@media (max-width: 760px) {
+  .faixa { flex-wrap: wrap; gap: 6px; padding: 8px 14px; font-size: .86rem; }
+  .faixa #sync-texto { order: 1; width: 100%; }
+  .faixa .trilho { order: 2; width: 100%; }
+
+  .cabecalho { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+  .cabecalho h1 { font-size: 1.6rem; }
+  .cabecalho p { font-size: .92rem; margin-top: 4px; }
+  .cabecalho .acoes-cab { margin-left: 0; }
+  .cabecalho .acoes-cab .btn { flex: 1; justify-content: center; padding: 9px 12px; }
+
+  .ba-lugar { margin-bottom: 14px; }
+  .ba { padding: 10px; }
+  .ba-quantas { width: 100%; }
+  .ba-botoes { width: 100%; }
+  .ba-botoes .btn { flex: 1; justify-content: center; }
+
+  .placar { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; border: 0; margin-bottom: 18px; }
+  .placar > div { margin: 0; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 12px; background: var(--sup); min-width: 0; }
+  .placar .valor { font-size: 1.35rem; white-space: nowrap; }
+  .placar .delta { font-size: .76rem; margin-left: 4px; }
+  .placar .rotulo { font-size: .76rem; line-height: 1.25; }
+
+  .visao { margin-bottom: 20px; }
+  .visao > summary { margin-bottom: 10px; flex-wrap: wrap; }
+  .painel-grade { gap: 12px; }
+  .painel-grade .bloco { padding: 16px; }
+  .notou { gap: 10px; }
+  .notou .mascote { width: 52px; height: 52px; flex-shrink: 0; }
+  .analise-status .grande { font-size: 1.9rem; }
+
+  .lista-topo { gap: 8px; align-items: center; }
+  .lista-topo h2 { font-size: 1.2rem; }
+  .lista-topo .qtd select { padding: 6px 8px; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .filtros select { width: 100%; min-width: 0; padding: 8px; font-size: .88rem; }
+  .filtros .datas { grid-column: 1 / -1; flex-wrap: wrap; }
+  .filtros .datas input { flex: 1; min-width: 0; }
+  .amigo-filtros { display: grid; grid-template-columns: 1fr 1fr; }
+  .amigo-filtros .chave { grid-column: 1 / -1; }
+  .periodo { font-size: .86rem; margin-bottom: 10px; }
+
+  /* cada partida vira um cartão de duas linhas: adversário em cima, resultado e data embaixo */
+  .item-partida, .item-partida:hover {
+    grid-template-columns: 5px minmax(0, 1fr) auto; grid-template-areas: "m adv an" "m res an";
+    gap: 2px 12px; padding: 10px 6px 10px 0;
+  }
+  .item-partida .marca-res { grid-area: m; width: 5px; }
+  .item-partida > span:nth-child(2) { grid-area: res; font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-partida > span:nth-child(2) br { display: none; }
+  .item-partida > span:nth-child(2) small::before { content: " · "; }
+  .item-partida .adv { grid-area: adv; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-partida .adv small { font-size: .8rem; }
+  .item-partida .ritmo { display: none; }
+  .item-partida .col-analise { grid-area: an; align-self: center; }
+  .item-partida .btn-analisar { padding: 7px 12px; }
+  .lista-rodape { flex-wrap: wrap; }
+  .amigo-cab { gap: 10px; }
+  .amigo-titulo h1 { font-size: 1.4rem; }
+  .amigo-abas a { padding: 9px 12px; }
+}
+@media (max-width: 760px) { body[data-tela="com-analise"] .lateral-rodape .status-fila { display: none !important; } }

@@ -1,6 +1,17 @@
 {
-  "versao": "2.1.0",
+  "versao": "2.2.0",
   "notas": [
+    {
+      "versao": "2.2.0",
+      "data": "2026-12-08",
+      "titulo": "Botão de analisar e celular mais arrumado",
+      "itens": [
+        "Botão grande de Analisar no topo da lista. Escolha se vão todas as que faltam ou só as 10, 25 ou 50 mais recentes, e pause ou pare quando quiser.",
+        "O mesmo botão aparece nas partidas dos amigos. O que você analisa lá fica salvo na sua conta.",
+        "No celular, a lista virou cartões mais fáceis de ler, os filtros ficaram em duas colunas e os ratings em quadrinhos.",
+        "Ícone novo pra quando você adiciona a Caíssa na tela inicial do celular."
+      ]
+    },
     {
       "versao": "2.1.0",
       "data": "2026-12-08",

@@ -3,6 +3,8 @@
 import { apiDoAmigo, amigo as lerAmigo, info, listarAmigos } from "./nuvem.js";
 import { desenharRelatorio } from "./relatorio.js";
 import { mascote } from "./mascote.js";
+import { botaoAnalise } from "./botao-analise.js";
+import * as fila from "./fila.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const data = (t) => new Date(t * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
@@ -107,15 +109,15 @@ async function desenharPerfilAmigo(el, ctx, uidBruto, pidBruto, aba, minha) {
     desenharRelatorio(corpo, { perfil, partidas, api, irPara: ctx.irPara, prefixo: `${base}/p/`, amigo: p.nome }, null);
     return;
   }
-  desenharLista(corpo, partidas, base, p);
+  desenharLista(corpo, partidas, base, p, perfil.id, api);
 }
 
-function desenharLista(corpo, partidas, base, p) {
+function desenharLista(corpo, partidas, base, p, chave, api) {
   let qtd = POR_PAGINA, ritmo = "", res = "", soAnalisadas = false;
   const ritmos = [...new Set(partidas.map((x) => x.ritmo))];
-  const analisadas = partidas.filter((x) => x.analise).length;
   corpo.innerHTML = `
-    <p class="suave amigo-resumo">${partidas.length} partidas · ${analisadas} analisadas por ${esc(p.nome)}. Partidas sem análise dá pra analisar na hora, só pra ver (não salva na conta dele).</p>
+    <div class="ba-lugar" id="cf-analise"></div>
+    <p class="suave amigo-resumo" id="cf-resumo"></p>
     <div class="lista-topo amigo-filtros">
       <select id="cf-ritmo" aria-label="Ritmo"><option value="">Todos os ritmos</option>${ritmos.map((r) => `<option value="${esc(r)}">${esc(RITMOS[r] || r)}</option>`).join("")}</select>
       <select id="cf-res" aria-label="Resultado"><option value="">Todos os resultados</option><option value="vitoria">Vitórias</option><option value="derrota">Derrotas</option><option value="empate">Empates</option></select>
@@ -124,23 +126,55 @@ function desenharLista(corpo, partidas, base, p) {
     <div class="lista-partidas" id="cf-lista"></div>
     <div class="lista-rodape" id="cf-rodape"></div>`;
   const $ = (s) => corpo.querySelector(s);
+  const celula = (g) => {
+    const it = fila.estadoDe(chave, g.id);
+    if (it && it.estado === "analisando") return `<span class="status-analise"><span class="mini-trilho"><div style="width:${Math.round(it.progresso * 100)}%"></div></span>${Math.round(it.progresso * 100)}%</span>`;
+    if (it) return `<span class="status-analise">na fila</span>`;
+    if (g.analise?.precisao?.eu != null) return `<span class="prec-pilula" style="color:${corPrecisao(g.analise.precisao.eu)}" title="${g.analise.porVoce ? "Analisada por você" : `Analisada por ${esc(p.nome)}`}">${g.analise.precisao.eu}%</span>`;
+    return `<button class="btn-analisar" data-analisar="${esc(g.id)}">Analisar</button>`;
+  };
   const desenhar = () => {
+    const analisadas = partidas.filter((x) => x.analise).length;
+    $("#cf-resumo").textContent = `${partidas.length} partidas · ${analisadas} analisadas. O que você analisar aqui fica salvo na sua conta.`;
     const f = partidas.filter((x) => (!ritmo || x.ritmo === ritmo) && (!res || x.resultado === res) && (!soAnalisadas || x.analise));
     $("#cf-lista").innerHTML = f.slice(0, qtd).map((g) => `
-      <a class="item-partida" href="${base}/p/${encodeURIComponent(g.id)}">
+      <a class="item-partida" href="${base}/p/${encodeURIComponent(g.id)}" data-id="${esc(g.id)}">
         <span class="marca-res ${g.resultado}"></span>
         <span><span class="res ${g.resultado}">${RESULTADOS[g.resultado]}</span><br><small class="fraco">${data(g.fim)}</small></span>
         <span class="adv"><b><span class="peca ${g.cor}"></span>${esc(g.adversario)}</b> <span class="fraco">${esc(g.rating_adversario)}</span><small>${esc(g.abertura)}</small></span>
         <span class="ritmo"><span class="suave">${esc(RITMOS[g.ritmo] || g.ritmo)}</span></span>
-        <span class="col-analise">${g.analise?.precisao?.eu != null ? `<span class="prec-pilula" style="color:${corPrecisao(g.analise.precisao.eu)}">${g.analise.precisao.eu}%</span>` : `<span class="fraco">sem análise</span>`}</span>
+        <span class="col-analise">${celula(g)}</span>
       </a>`).join("") || `<p class="vazio">Nenhuma partida com esses filtros.</p>`;
     $("#cf-rodape").innerHTML = f.length > qtd ? `<button class="btn" id="cf-mais">Mostrar mais (${f.length - qtd})</button>` : "";
     const mais = $("#cf-mais");
     if (mais) mais.onclick = () => { qtd += POR_PAGINA; desenhar(); };
   };
+  $("#cf-lista").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-analisar]");
+    if (!b) return;
+    ev.preventDefault();
+    fila.adicionar(chave, [b.dataset.analisar], true, api);
+  });
   $("#cf-ritmo").onchange = (e) => { ritmo = e.target.value; qtd = POR_PAGINA; desenhar(); };
   $("#cf-res").onchange = (e) => { res = e.target.value; qtd = POR_PAGINA; desenhar(); };
   $("#cf-analisadas").onchange = (e) => { soAnalisadas = e.target.checked; qtd = POR_PAGINA; desenhar(); };
+  botaoAnalise($("#cf-analise"), { chave, partidas: () => partidas, api, rotulo: `de ${p.nome}` });
+  // Acompanha a fila: atualiza a linha da partida e, quando termina, a precisão
+  let ultimo = 0;
+  const desligar = fila.ouvir(async (ev) => {
+    if (!corpo.isConnected) { desligar(); return; }
+    if (ev.item && ev.item.perfil !== chave) return;
+    if (ev.tipo === "terminou") {
+      const novas = await api(`/api/perfis/x/partidas`);
+      for (const g of novas) { const v = partidas.find((x) => x.id === g.id); if (v) v.analise = g.analise; }
+      desenhar();
+    } else if (ev.tipo === "progresso") {
+      const t = Date.now(); if (t - ultimo < 300) return; ultimo = t;
+      const cel = $(`#cf-lista [data-id="${CSS.escape(ev.item.id)}"] .col-analise`);
+      const g = partidas.find((x) => x.id === ev.item.id);
+      if (cel && g) cel.innerHTML = celula(g);
+    } else desenhar();
+  });
   desenhar();
 }
 
@@ -151,7 +185,7 @@ export async function opcoesPartidaAmigo(uidBruto, pidBruto) {
   const p = c.perfis.find((x) => x.id === pid);
   if (!p) throw new Error("Esse perfil não está mais compartilhado.");
   return {
-    perfil: { id: pid, nome: p.nome, usuario: p.usuario },
+    perfil: { id: `amigo:${uid}:${pid}`, nome: p.nome, usuario: p.usuario },
     api: apiDoAmigo(c, pid),
     amigo: { nome: p.nome, usuario: p.usuario },
     base: `#c/${encodeURIComponent(uid)}/${encodeURIComponent(pid)}`,
