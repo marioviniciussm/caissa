@@ -1,0 +1,27 @@
+{
+  "versao": "2.1.0",
+  "notas": [
+    {
+      "versao": "2.1.0",
+      "data": "2026-12-08",
+      "titulo": "Amigos",
+      "itens": [
+        "Nova seção Amigos: veja quem mais usa a Caíssa, as partidas, as análises e o relatório de cada um.",
+        "Partida de amigo sem análise? Dá pra analisar na hora, só pra ver.",
+        "Em Conta e acesso, escolha quais perfis seus os amigos podem ver.",
+        "Aviso de versão nova, com o que mudou (este aqui)."
+      ]
+    },
+    {
+      "versao": "2.0.0",
+      "data": "2026-12-01",
+      "titulo": "A Caíssa virou app",
+      "itens": [
+        "Abre no computador e no celular, sem instalar nada. Entre com a conta Google.",
+        "Perfis, análises e treino ficam salvos na sua conta e aparecem em qualquer aparelho.",
+        "Notificações com o andamento da análise e aviso quando terminar.",
+        "Dá pra trazer os dados da versão antiga em Conta e acesso."
+      ]
+    }
+  ]
+}

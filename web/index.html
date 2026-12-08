@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1C1828">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Caíssa</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="lib/chessground.base.css">
+<link rel="stylesheet" href="lib/chessground.brown.css">
+<link rel="stylesheet" href="lib/chessground.cburnett.css">
+<link rel="stylesheet" href="lib/pecas/pecas.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+
+
+<!-- Escolher perfil -->
+<section id="tela-perfis" class="tela-perfis">
+  <div class="perfis-centro">
+    <div id="perfis-mascote" class="perfis-mascote"></div>
+    <h1 class="marca-grande">Caíssa</h1>
+    <p class="perfis-sub">Quem vai revisar as partidas?</p>
+    <div id="lista-perfis" class="grade-perfis"></div>
+    <p id="conta-inicio" class="conta-inicio"></p>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" class="app" hidden>
+  <aside class="lateral">
+    <div class="marca-linha">
+      <a class="marca" href="#partidas" aria-label="Caíssa, ir para o início">
+        <span class="marca-icone" id="marca-icone"></span>
+        <span class="marca-nome">Caíssa</span>
+      </a>
+      <button class="recolher" id="btn-recolher" title="Recolher o menu" aria-label="Recolher o menu">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav-principal" aria-label="Seções">
+      <a href="#partidas" data-secao="partidas" title="Partidas">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg><span class="nav-rotulo">Partidas</span></a>
+      <a href="#relatorio" data-secao="relatorio" title="Relatório">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="nav-rotulo">Relatório</span></a>
+      <a href="#treino" data-secao="treino" title="Treino">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg><span class="nav-rotulo">Treino</span></a>
+      <a href="#amigos" data-secao="amigos" title="Amigos">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 13.7c.5-.1 1-.2 1.5-.2 2.5 0 4.5 1.7 4.5 4.5"/></svg><span class="nav-rotulo">Amigos</span></a>
+      <a href="#aparencia" data-secao="aparencia" title="Aparência">
+        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.6-2-1.6-3.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><span class="nav-rotulo">Aparência</span></a>
+    </nav>
+
+    <a id="continuar" class="continuar" href="#" hidden>
+      <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      <span class="continuar-texto"><small>Continuar partida</small><b id="continuar-nome"></b></span>
+    </a>
+
+    <div class="lateral-rodape">
+      <div id="status-fila" class="status-fila" hidden>
+        <div class="sf-linha"><span id="sf-texto"></span></div>
+        <div class="trilho"><div id="sf-progresso" class="progresso"></div></div>
+        <div class="sf-botoes">
+          <button id="btn-pausar-fila" class="btn-texto">Pausar</button>
+          <button id="btn-cancelar-fila" class="btn-texto">Cancelar</button>
+        </div>
+      </div>
+      <div class="menu-perfil">
+        <button id="btn-perfil" class="perfil-atual" aria-haspopup="menu">
+          <span class="avatar" id="avatar-atual"></span>
+          <span class="perfil-textos"><b id="nome-atual"></b><small id="usuario-atual"></small></span>
+          <svg viewBox="0 0 24 24" class="chevron"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div id="menu-perfis" class="menu" role="menu" hidden></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="principal">
+    <div id="barra-sync" class="faixa" hidden>
+      <div class="trilho"><div id="sync-progresso" class="progresso"></div></div>
+      <span id="sync-texto"></span>
+    </div>
+
+    <section id="secao-partidas" class="secao" hidden></section>
+    <section id="secao-relatorio" class="secao" hidden></section>
+    <section id="secao-treino" class="secao" hidden></section>
+    <section id="secao-aparencia" class="secao" hidden></section>
+    <section id="secao-conta" class="secao" hidden></section>
+    <section id="secao-amigos" class="secao" hidden></section>
+    <section id="secao-partida" class="secao secao-partida" hidden></section>
+  </main>
+</div>
+
+<!-- Janela de perfil -->
+<dialog id="janela-perfil" class="janela">
+  <form id="form-perfil" method="dialog">
+    <h2 id="janela-titulo">Novo perfil</h2>
+    <label>Nome<input id="campo-nome" maxlength="30" placeholder="Ex: Mário" required></label>
+    <label>Usuário no Chess.com<input id="campo-usuario" maxlength="40" placeholder="Ex: hikaru" required></label>
+    <p id="aviso-usuario" class="aviso" hidden>Trocar o usuário apaga as partidas e análises deste perfil.</p>
+    <p id="erro-perfil" class="erro" hidden></p>
+    <div class="acoes">
+      <button type="button" id="btn-apagar" class="btn perigo" hidden>Apagar perfil</button>
+      <span class="espaco"></span>
+      <button type="button" id="btn-cancelar" class="btn">Cancelar</button>
+      <button type="submit" class="btn primario">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

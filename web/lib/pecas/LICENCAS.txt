@@ -1,0 +1,14 @@
+Conjuntos de peças copiados de github.com/lichess-org/lila (public/piece):
+cburnett  - Colin M.L. Burnett - GPLv2+ (vem com o chessground)
+merida    - Armando Hernandez Marroquin - GPLv2+
+chessnut  - Alexis Luengas - Apache 2.0
+fantasy   - Maurizio Monge - MIT
+spatial   - Maurizio Monge - MIT
+celtic    - Maurizio Monge - MIT
+mpchess   - Maxime Chupin - GPLv3+
+papercut  - Nikolay Anzarov - CC BY 4.0
+totoy     - Kosal Sen - CC BY 4.0
+rhosgfx   - RhosGFX - CC0 1.0
+shapes    - flugsio - CC BY-SA 4.0
+
+Sons: gerados pelo próprio programa (web/sons.js), sem arquivos de terceiros.
