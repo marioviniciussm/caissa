@@ -1,0 +1,2 @@
+sons/*.mp3 (Madeira): gerados pela própria Caíssa (síntese), livres.
+sons/sfx, piano, nes, futuristic: Enigmahack, de github.com/lichess-org/lila (public/sound), AGPLv3+.
