@@ -1,6 +1,28 @@
 {
-  "versao": "2.2.0",
+  "versao": "2.4.0",
   "notas": [
+    {
+      "versao": "2.4.0",
+      "data": "2026-12-08",
+      "titulo": "Revisão de partida no celular",
+      "itens": [
+        "No celular, a explicação do lance fica em cima do tabuleiro, e os botões de voltar e avançar logo embaixo. Dá pra passar lance por lance sem rolar a tela.",
+        "Melhor lance e O que acontece aparecem no mesmo lugar da explicação, também em cima do tabuleiro.",
+        "Todo lance ganha o selo da classificação na casa da peça (Melhor, Bom, Livro...), não só os erros.",
+        "Dentro da partida, as abas de baixo somem pra sobrar espaço. Use o Voltar em cima pra sair."
+      ]
+    },
+    {
+      "versao": "2.3.0",
+      "data": "2026-12-08",
+      "titulo": "Análise mais rápida",
+      "itens": [
+        "Os lances de teoria do começo da partida passam rápido: eles já viram Livro de qualquer jeito, então não precisam de análise funda.",
+        "No computador, a Caíssa analisa duas posições ao mesmo tempo, usando melhor os núcleos do processador. No celular continua uma por vez, pra não esquentar.",
+        "Se a página abrir no modo lento (depois de um Ctrl+F5, por exemplo), ela se corrige sozinha ao abrir. Nunca recarrega no meio do uso.",
+        "Em Conta e acesso, aparece a velocidade da análise neste aparelho: modo rápido ou lento, e quantos núcleos está usando."
+      ]
+    },
     {
       "versao": "2.2.0",
       "data": "2026-12-08",

@@ -238,7 +238,7 @@ export async function abrirPartida(el, partidaId, opcoes) {
 
   function seloSvg(classe) {
     const c = CLASSES[classe];
-    if (!ruim(classe) && classe !== "brilhante") return "";
+    if (!c) return "";
     return `<g transform="translate(70 0)"><circle cx="15" cy="15" r="15" fill="${c.cor}"/>
       <text x="15" y="21" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="sans-serif">${c.simbolo}</text></g>`;
   }

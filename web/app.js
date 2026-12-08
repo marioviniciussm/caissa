@@ -241,7 +241,7 @@ function rota(soAtualizar = false) {
   document.querySelectorAll(".nav-principal a").forEach((a) => a.classList.toggle("ativo", a.dataset.secao === alvo || (alvo === "partida" && a.dataset.secao === (deAmigo ? "amigos" : "partidas"))));
   SECOES.forEach((s) => { $("secao-" + s).hidden = s !== alvo; });
   // telas que já mostram o botão de analisar com o andamento: no celular, esconde o aviso flutuante repetido
-  document.body.dataset.tela = alvo === "partidas" || (deAmigo && alvo === "amigos") ? "com-analise" : "";
+  document.body.dataset.tela = alvo === "partida" ? "partida" : alvo === "partidas" || (deAmigo && alvo === "amigos") ? "com-analise" : "";
   if (alvo !== "partida") fecharPartida();
   desenharContinuar(alvo);
   if (alvo !== "aparencia") fecharAparencia();
