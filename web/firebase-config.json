@@ -1,8 +1,10 @@
 {
-  "apiKey": "COLE-AQUI",
-  "authDomain": "SEU-PROJETO.firebaseapp.com",
-  "projectId": "SEU-PROJETO",
-  "storageBucket": "SEU-PROJETO.firebasestorage.app",
-  "messagingSenderId": "000000000000",
-  "appId": "COLE-AQUI"
+const firebaseConfig = {
+  apiKey: "AIzaSyCzhB_SunpAaN2VvLto-v_SnwjPkeOmNic",
+  authDomain: "caissa-fa28c.firebaseapp.com",
+  projectId: "caissa-fa28c",
+  storageBucket: "caissa-fa28c.firebasestorage.app",
+  messagingSenderId: "916584463548",
+  appId: "1:916584463548:web:4267af953b06bb9f3ca4b9"
+};
 }
