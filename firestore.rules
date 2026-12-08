@@ -1,0 +1,58 @@
+rules_version = '2';
+// Regras de acesso da Caíssa.
+// - Só entra quem estiver na lista "autorizados" (ou for administrador).
+// - Cada conta só lê e escreve os próprios dados (usuarios/<sua conta>/...).
+// - Só o administrador mexe na lista de autorizados.
+// - Amigos só LEEM as análises dos perfis que o dono deixou compartilhados.
+// Pra trocar o administrador, mude o e-mail abaixo E o ADMINS em web/nuvem.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function admin() {
+      return logado() && email() in ['marioviniciussm@gmail.com'];
+    }
+    function autorizado() {
+      return admin() || (logado() && exists(/databases/$(database)/documents/autorizados/$(email())));
+    }
+    // O dono marcou esse perfil como visível pros amigos
+    function compartilhado(uid, pid) {
+      return get(/databases/$(database)/documents/publico/$(uid)).data.compartilhados[pid] == true;
+    }
+
+    // Lista de quem pode entrar (o id do documento é o e-mail)
+    match /autorizados/{mail} {
+      allow get: if logado() && (mail == email() || admin());
+      allow list: if admin();
+      allow write: if admin();
+    }
+
+    // A ficha da conta (e-mail, último acesso): o administrador também pode ler
+    match /usuarios/{uid} {
+      allow read: if (autorizado() && request.auth.uid == uid) || admin();
+      allow write: if autorizado() && request.auth.uid == uid;
+    }
+
+    // Perfis, análises e treino de cada conta
+    match /usuarios/{uid}/{resto=**} {
+      allow read, write: if autorizado() && request.auth.uid == uid;
+    }
+
+    // Amigos: o cartão público de cada conta (nome e perfis que ela mostra)
+    match /publico/{uid} {
+      allow read: if autorizado();
+      allow write: if autorizado() && request.auth.uid == uid;
+      allow delete: if admin();
+    }
+
+    // Amigos podem LER as análises dos perfis compartilhados (nunca escrever)
+    match /usuarios/{uid}/perfis/{pid}/geracoes/{g}/analises/{gid} {
+      allow read: if autorizado() && compartilhado(uid, pid);
+    }
+  }
+}

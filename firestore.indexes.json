@@ -1,0 +1,9 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "analises", "fieldPath": "z", "indexes": [] },
+    { "collectionGroup": "analises", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "treino", "fieldPath": "z", "indexes": [] },
+    { "collectionGroup": "treino", "fieldPath": "json", "indexes": [] }
+  ]
+}

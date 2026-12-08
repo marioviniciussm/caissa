@@ -1,0 +1,4 @@
+*.tmp
+__pycache__/
+# Nunca envie a chave do Firebase pro GitHub
+*firebase-adminsdk*.json
