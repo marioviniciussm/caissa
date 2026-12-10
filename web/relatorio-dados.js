@@ -98,7 +98,7 @@ export function calcular(lista, analises) {
   for (const f of FAIXAS_RELOGIO) R.relogio[f.id] = { lances: 0, erros: 0, somaPrec: 0 };
   R.tipos = {};
   R.cor.brancas.prec = []; R.cor.pretas.prec = [];
-  R.vantagemPerdida = []; R.viradas = [];
+  R.vantagemPerdida = []; R.viradas = []; R.brilhantes = [];
   let totalErros = 0, totalMeusLances = 0;
 
   for (const p of an) {
@@ -115,6 +115,7 @@ export function calcular(lista, analises) {
 
       if (l.cor !== a.meu_lado) return;
       totalMeusLances++;
+      if (l.classe === "brilhante") R.brilhantes.push({ id: p.id, ply: i + 1, san: l.san, fen: l.fen, uci: l.uci, lado: a.meu_lado, fim: p.fim, adversario: p.adversario, resultado: p.resultado });
       const erro = ["erro", "chance_perdida", "erro_grave"].includes(l.classe);
       const prec = precisaoLance(l.perda);
       const f = R.fases[l.fase] || R.fases.meio;

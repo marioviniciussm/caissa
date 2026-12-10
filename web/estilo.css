@@ -1309,3 +1309,18 @@ label.btn { cursor: pointer; }
   body:has(.tr-em-sessao:not([hidden])) .lateral-rodape .status-fila { display: none !important; }
   .tr-em-sessao.secao { padding-top: 10px; }
 }
+
+/* ---------- Galeria de brilhantes (relatório) ---------- */
+.selo-titulo { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 .25em; border-radius: 999px; background: var(--c); color: #fff; font-size: .7em; font-weight: 800; vertical-align: .15em; }
+.brilhantes-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.brilhante-cartao { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: var(--sup); border: 1px solid var(--linha); color: inherit; text-decoration: none; transition: transform .12s, border-color .12s; }
+.brilhante-cartao:hover { transform: translateY(-2px); border-color: #26C2CF; }
+.brilhante-cartao[hidden] { display: none; }
+.brilhante-info b { display: block; font-size: 1rem; }
+.brilhante-info small { color: var(--texto-2); font-size: .8rem; line-height: 1.3; }
+.mini-tab { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 8px; overflow: hidden; background-size: cover; }
+.mini-casa { position: relative; min-width: 0; }
+.mini-casa.marcada { background: rgba(38, 194, 207, .45); }
+.mini-casa img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mini-selo { position: absolute; top: -18%; right: -18%; width: 62%; height: 62%; border-radius: 50%; background: var(--c); color: #fff; font-size: clamp(7px, 1.6vw, 11px); font-weight: 800; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); z-index: 1; }
+@media (max-width: 760px) { .brilhantes-grade { grid-template-columns: 1fr 1fr; gap: 10px; } .brilhante-cartao { padding: 8px; } }

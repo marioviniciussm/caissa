@@ -178,6 +178,32 @@ export function lerPartida(pgn) {
 
 // ---------- análise completa de uma partida ----------
 // Só uma análise por vez: as próximas esperam na fila.
+// ---------- Análise pela metade ----------
+// O que já foi calculado fica guardado neste aparelho a cada poucas posições. Se a página fechar,
+// o celular matar a aba ou a pessoa cancelar, a próxima análise da mesma partida continua dali.
+const PARCIAL = "caissa-parcial|";
+function chaveParcial(partida, prof) { return `${PARCIAL}${partida.id || partida.pgn.length}|${prof}`; }
+function lerParcial(partida, prof, n) {
+  try {
+    const d = JSON.parse(localStorage.getItem(chaveParcial(partida, prof)));
+    if (d && d.n === n && Array.isArray(d.avals)) return d;
+  } catch (e) {}
+  return null;
+}
+function guardarParcial(partida, prof, n, avals, melhores) {
+  try {
+    localStorage.setItem(chaveParcial(partida, prof), JSON.stringify({ n, t: Date.now(), avals, melhores }));
+    // guarda no máximo 6 partidas pela metade (as mais recentes)
+    const chaves = Object.keys(localStorage).filter((k) => k.startsWith(PARCIAL));
+    if (chaves.length > 6) {
+      const velhas = chaves.map((k) => { try { return [k, JSON.parse(localStorage.getItem(k)).t || 0]; } catch (e) { return [k, 0]; } })
+        .sort((a, b) => a[1] - b[1]).slice(0, chaves.length - 6);
+      velhas.forEach(([k]) => localStorage.removeItem(k));
+    }
+  } catch (e) {}
+}
+function apagarParcial(partida, prof) { try { localStorage.removeItem(chaveParcial(partida, prof)); } catch (e) {} }
+
 export function analisarPartida(partida, profundidade, aoProgresso, cancelado = () => false) {
   const tarefa = motor.fila.then(() => _analisar(partida, profundidade, aoProgresso, cancelado));
   motor.fila = tarefa.catch(() => {});
@@ -208,15 +234,22 @@ async function _analisar(partida, profundidade, aoProgresso, cancelado) {
     inicio = fim;
   }
 
-  const avals = new Array(fens.length);
-  const melhores = new Array(fens.length);
-  let feitas = 0;
+  const avals = new Array(fens.length).fill(null);
+  const melhores = new Array(fens.length).fill(null);
+  const pronta = new Array(fens.length).fill(false);
+  const antes = lerParcial(partida, profundidade, fens.length);
+  if (antes) antes.avals.forEach((a, i) => { if (a) { avals[i] = a; melhores[i] = antes.melhores[i] ?? null; pronta[i] = true; } });
+  let feitas = pronta.filter(Boolean).length;
+  let desdeGuardar = 0;
+  const guardar = () => { desdeGuardar = 0; guardarParcial(partida, profundidade, fens.length, avals, melhores); };
+  if (feitas && aoProgresso) aoProgresso(feitas, fens.length);
   // allSettled: se cancelar, espera os dois motores pararem antes de liberar a próxima partida
   const fins = await Promise.allSettled(blocos.map(async ([de, ate], m) => {
     if (de >= ate) return;
     const mt = motores[m];
     await mt.novaPartida();
     for (let i = de; i < ate; i++) {
+      if (pronta[i]) continue;
       if (cancelado()) throw new Error("cancelado");
       const pos = new Chess(fens[i]);
       if (pos.isGameOver()) {
@@ -229,12 +262,15 @@ async function _analisar(partida, profundidade, aoProgresso, cancelado) {
         if (avals[i].cp == null && avals[i].mate == null) avals[i].cp = 0;
         melhores[i] = r.melhor ? { uci: r.melhor, pv: r.pv } : null;
       }
+      pronta[i] = true;
       feitas++;
+      if (++desdeGuardar >= 4) guardar();
       if (aoProgresso) aoProgresso(feitas, fens.length);
     }
   }));
   const falhou = fins.find((f) => f.status === "rejected");
-  if (falhou) throw falhou.reason;
+  if (falhou) { guardar(); throw falhou.reason; }
+  apagarParcial(partida, profundidade);
 
   const meuLado = partida.cor === "brancas" ? "w" : "b";
   const saida = lances.map((m, i) => {

@@ -6,6 +6,7 @@ import * as fila from "./fila.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ESCOLHAS = [["todas", "Todas as que faltam"], ["10", "As 10 mais recentes"], ["25", "As 25 mais recentes"], ["50", "As 50 mais recentes"]];
+const CELULAR = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
 const lotes = new Map(); // chave do perfil -> total do lote em andamento (pra mostrar "3 de 25")
 
 function lembrado(k, p) { try { return localStorage.getItem(k) ?? p; } catch (e) { return p; } }
@@ -36,7 +37,7 @@ export function botaoAnalise(el, opcoes) {
       el.innerHTML = `
         <div class="ba ba-rodando" role="status">
           <div class="ba-texto"><b>${r.pausado ? "Análise pausada" : `Analisando ${feitas + 1 > total ? total : feitas + 1} de ${total}`}</b>
-            <small>${r.pausado ? "Clique em Continuar quando quiser." : atual ? `Esta partida: ${Math.round(atual.progresso * 100)}%. Pode navegar à vontade.` : "Esperando a vez na fila."}</small></div>
+            <small>${r.pausado ? "Clique em Continuar quando quiser." : atual ? `Esta partida: ${Math.round(atual.progresso * 100)}%. ${CELULAR ? "Deixe a tela ligada: bloqueado, o celular pausa a análise. Ela continua de onde parou quando você voltar." : "Pode navegar à vontade."}` : "Esperando a vez na fila."}</small></div>
           <div class="trilho ba-trilho"><div class="progresso" style="width:${pct}%"></div></div>
           <div class="ba-botoes">
             <button class="btn pequeno" data-ba="pausa">${r.pausado ? "Continuar" : "Pausar"}</button>

@@ -1,5 +1,7 @@
 // Seção "Relatório": como você está jogando, pontos fortes e fracos.
 import { mascote } from "./mascote.js";
+import { miniTabuleiro } from "./mini-tabuleiro.js";
+import { CLASSES } from "./classificar.js";
 import { barras, empilhada, linhas } from "./graficos.js";
 import { FAIXAS_RELOGIO, FASES, RITMOS, calcular, leitura } from "./relatorio-dados.js";
 import { TIPOS } from "./explicacoes.js";
@@ -128,6 +130,8 @@ function montar(R, ctx) {
 
     ${semAnalise ? `<div class="rel-vazio">${mascote("pensando", 72)}<div><p>Analise algumas partidas pra ver erros, fases e padrões. O resto do relatório depende disso.</p>${ctx.amigo ? "" : `<a class=\"btn primario\" href=\"#partidas\">Ir para Partidas</a>`}</div></div>` : ""}
 
+    ${semAnalise ? "" : brilhantes(R, ctx)}
+
     <section class="rel-secao" id="rel-fortes">
       <h2>Pontos fortes e fracos</h2>
       <p class="rel-intro">A Caíssa compara suas partidas entre si: fases, relógio, cores, aberturas e tipos de erro.</p>
@@ -205,6 +209,27 @@ function montar(R, ctx) {
     </section>`;
 }
 
+const MOSTRAR_BRILHANTES = 6;
+function brilhantes(R, ctx) {
+  const lista = [...R.brilhantes].sort((a, b) => b.fim - a.fim);
+  const quem = ctx.amigo ? esc(ctx.amigo) : "Você";
+  const selo = { simbolo: CLASSES.brilhante.simbolo, cor: CLASSES.brilhante.cor };
+  const cartao = (b, k) => `
+    <a class="brilhante-cartao" href="${ctx.prefixo || "#p/"}${b.id}/${b.ply}" ${k >= MOSTRAR_BRILHANTES ? "hidden" : ""}>
+      ${miniTabuleiro(b.fen, b.uci, { lado: b.lado, selo, san: b.san })}
+      <span class="brilhante-info"><b>${Math.ceil(b.ply / 2)}${b.ply % 2 ? "." : "..."} ${esc(b.san)}</b>
+        <small>contra ${esc(b.adversario)} · ${data(b.fim)}${b.resultado === "vitoria" ? " · venceu" : b.resultado === "empate" ? " · empatou" : ""}</small></span>
+    </a>`;
+  return `
+    <section class="rel-secao" id="rel-brilhantes">
+      <h2><span class="selo-titulo" style="--c:${selo.cor}">!!</span> ${lista.length ? `Brilhantes <span class="fraco">(${lista.length})</span>` : "Brilhantes"}</h2>
+      <p class="rel-intro">Brilhante é um sacrifício que deu certo: ${ctx.amigo ? "a pessoa entregou" : "você entregou"} material de propósito e o lance era o melhor ou quase. ${lista.length ? "Toque num pra ver o lance na partida." : ""}</p>
+      ${lista.length ? `<div class="brilhantes-grade">${lista.map(cartao).join("")}</div>
+        ${lista.length > MOSTRAR_BRILHANTES ? `<button class="btn" id="rel-mais-brilhantes" style="margin-top:12px">Ver todos os ${lista.length}</button>` : ""}`
+      : `<p class="suave">${quem === "Você" ? "Nenhum brilhante" : `${quem} não tem brilhante`} nas partidas analisadas desse período. Eles são raros mesmo.</p>`}
+    </section>`;
+}
+
 function padroes(R, ctx) {
   const lista = Object.entries(R.tipos).sort((a, b) => b[1].n - a[1].n);
   if (!lista.length) return `<p class="suave">Nenhum erro classificado ainda.</p>`;
@@ -224,6 +249,8 @@ function padroes(R, ctx) {
 }
 
 function ligar(corpo, R, ctx) {
+  const mais = corpo.querySelector("#rel-mais-brilhantes");
+  if (mais) mais.onclick = () => { corpo.querySelectorAll(".brilhante-cartao[hidden]").forEach((c) => c.hidden = false); mais.remove(); };
   const series = Object.entries(R.ratings).map(([k, pts]) => ({ nome: RITMOS[k] || k, cor: COR_RITMO[k] || "#8D859C", pontos: pts }));
   linhas(corpo.querySelector("#g-rating"), series, { altura: 240, rotulo: "Rating ao longo do tempo", aoClicar: (id) => ctx.irPara(`${ctx.prefixo || "#p/"}${id}`) });
   const prec = corpo.querySelector("#g-precisao");

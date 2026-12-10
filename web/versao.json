@@ -1,6 +1,16 @@
 {
-  "versao": "2.4.0",
+  "versao": "2.5.0",
   "notas": [
+    {
+      "versao": "2.5.0",
+      "data": "2026-12-09",
+      "titulo": "Seus brilhantes e análise que não se perde",
+      "itens": [
+        "Galeria de brilhantes no Relatório: todos os seus lances !! num lugar só, com o tabuleiro de cada um. Toque pra abrir o lance na partida.",
+        "A análise não começa mais do zero se você sair no meio. Ela guarda o andamento a cada poucos lances e, quando você manda analisar de novo, continua de onde parou.",
+        "No celular, o aviso da análise lembra de deixar a tela ligada: com o celular bloqueado, o navegador pausa tudo."
+      ]
+    },
     {
       "versao": "2.4.0",
       "data": "2026-12-08",
